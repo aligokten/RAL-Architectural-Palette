@@ -576,7 +576,7 @@
     $("cycleRoomBtn").addEventListener("click", () => { state.roomOffset = (state.roomOffset + 1) % 5; renderStudio(false); });
     $("lightSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-light]"); if (!b) return; setPressed($("lightSeg"), "data-light", b.dataset.light); room && room.setLight(b.dataset.light); });
     $("viewSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (!b) return; setPressed($("viewSeg"), "data-view", b.dataset.view); room && room.setView(b.dataset.view); });
-    $("roomShotBtn").addEventListener("click", () => { if (!room) { toast("3D görünüm kullanılamıyor"); return; } download(room.snapshot(), "ral-3d-mekan-" + Date.now() + ".png"); toast("3D görüntü indirildi"); });
+    $("roomShotBtn").addEventListener("click", () => { if (!room) { toast("3D görünüm kullanılamıyor"); return; } room.snapshot((blob) => { if (!blob) { toast("Görüntü oluşturulamadı"); return; } downloadBlob(blob, "ral-3d-mekan-" + Date.now() + ".png"); toast("3D görüntü indirildi"); }); });
     const paletteTitle = () => { const b = R.BY_CODE[state.base], m = MODES.find((x) => x[0] === state.mode); return [`${b.fullCode} ${b.tr}`, m ? m[1] : "Fotoğraftan palet"]; };
     $("copyTextBtn").addEventListener("click", () => copy(state.palette.map((s) => `${s.role}: ${s.color.fullCode} ${s.color.tr} (${s.color.hex})`).join("\n"), "Palet metni kopyalandı"));
     $("copyCssBtn").addEventListener("click", () => copy(":root {\n" + state.palette.map((s, i) => `  --ral-${i + 1}: ${s.color.hex}; /* ${s.color.fullCode} ${s.color.tr} */`).join("\n") + "\n}", "CSS değişkenleri kopyalandı"));
