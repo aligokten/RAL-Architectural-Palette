@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAL Stüdyo — 3D Mimari Renk Paleti ve Fotoğraftan RAL Kodu</title>
+  <meta name="description" content="RAL Classic, Design+ ve Effect kodlarıyla mimari renk paletleri oluşturun, 3D mekanda önizleyin ve fotoğraftan RAL kodu bulun." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="bg-orbs" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div>
+        <h1>RAL Stüdyo</h1>
+        <p id="brandSub">Mimari renk paleti • 3D mekan • Fotoğraftan RAL</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Bölümler">
+      <span class="tab-ink" id="tabInk" aria-hidden="true"></span>
+      <button role="tab" data-tab="studio" aria-selected="true">3D Palet Stüdyosu</button>
+      <button role="tab" data-tab="photo" aria-selected="false">Fotoğraftan RAL</button>
+      <button role="tab" data-tab="catalog" aria-selected="false">Katalog</button>
+      <button role="tab" data-tab="saved" aria-selected="false">Kayıtlılar <b id="savedBadge">0</b></button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============ 1. 3D PALET STÜDYOSU ============ -->
+    <section class="view is-active" id="view-studio">
+      <div class="studio-grid">
+        <div class="stage-card panel">
+          <div class="stage" id="roomStage">
+            <div class="stage-fallback" id="roomFallback" hidden>Bu tarayıcıda WebGL kullanılamıyor; 3D mekan gösterilemiyor. Palet kartları ve dışa aktarma çalışmaya devam eder.</div>
+            <div class="stage-tip" id="roomTip" hidden></div>
+          </div>
+          <div class="stage-bar top-left">
+            <div class="seg" id="lightSeg" role="group" aria-label="Işık">
+              <button data-light="day" aria-pressed="true">Gün ışığı</button>
+              <button data-light="evening" aria-pressed="false">Akşam</button>
+              <button data-light="neutral" aria-pressed="false">Nötr D65</button>
+            </div>
+          </div>
+          <div class="stage-bar top-right">
+            <div class="seg" id="viewSeg" role="group" aria-label="Kamera">
+              <button data-view="persp" aria-pressed="true">Perspektif</button>
+              <button data-view="front" aria-pressed="false">Ön</button>
+              <button data-view="top" aria-pressed="false">Üst</button>
+              <button data-view="detail" aria-pressed="false">Yakın</button>
+            </div>
+          </div>
+          <div class="stage-bar bottom">
+            <span class="hint">Sürükle: döndür • Tekerlek: yakınlaş • Yüzeye tıkla: RAL detayı</span>
+            <span class="grow"></span>
+            <button class="btn ghost" id="cycleRoomBtn" title="Renkleri yüzeyler arasında kaydır">Yüzey dağılımını değiştir</button>
+            <button class="btn ghost" id="roomShotBtn">Görüntüyü indir</button>
+          </div>
+        </div>
+
+        <aside class="panel controls">
+          <div class="field">
+            <label for="baseSearch">1 · Ana RAL rengi</label>
+            <div class="base-row">
+              <span class="base-chip" id="baseChip"></span>
+              <div class="combo">
+                <input id="baseSearch" type="text" autocomplete="off" spellcheck="false" placeholder="Kod, isim veya #HEX yazın…" aria-controls="baseList" />
+                <ul id="baseList" class="combo-list" hidden></ul>
+              </div>
+              <button class="btn icon" id="randomBtn" title="Rastgele renk" aria-label="Rastgele renk">⚄</button>
+            </div>
+            <div class="chips" id="quickPicks"></div>
+          </div>
+
+          <div class="field">
+            <label for="robotSystem">2 · Hedef RAL sistemi</label>
+            <select id="robotSystem">
+              <option value="all">Tüm RAL sistemleri</option>
+              <option value="classic">RAL Classic (216)</option>
+              <option value="design">RAL Design+ (1.825)</option>
+              <option value="effect">RAL Effect (490)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>3 · Uyum algoritması</label>
+            <div class="chips" id="harmonyModes"></div>
+            <p class="note" id="harmonyDesc"></p>
+          </div>
+
+          <div class="row">
+            <button class="btn primary grow" id="regenBtn">Yeni varyasyon</button>
+            <button class="btn" id="saveRobotBtn">Kaydet</button>
+          </div>
+        </aside>
+      </div>
+
+      <div class="section-head">
+        <h2>Önerilen RAL paleti <span class="tag" id="modeTag"></span></h2>
+        <div class="row">
+          <button class="btn sm" id="copyTextBtn">Metin</button>
+          <button class="btn sm" id="copyCssBtn">CSS</button>
+          <button class="btn sm" id="exportPngBtn">PNG kartela</button>
+        </div>
+      </div>
+      <div class="palette" id="paletteCards"></div>
+    </section>
+
+    <!-- ============ 2. FOTOĞRAFTAN RAL ============ -->
+    <section class="view" id="view-photo" hidden>
+      <div class="photo-grid">
+        <div class="panel">
+          <div class="section-head tight">
+            <div>
+              <h2>Fotoğraftan RAL kodu</h2>
+              <p class="note">Mekan, mobilya ya da yüzey fotoğrafı yükleyin. Baskın renkler otomatik çıkarılır; görsele tıklayarak nokta ölçümü yapın. Fotoğraf cihazınızdan çıkmaz.</p>
+            </div>
+            <label class="btn primary">Fotoğraf yükle<input type="file" id="fileInput" accept="image/*" hidden /></label>
+          </div>
+          <div class="row wrap">
+            <span class="note">Örnekle dene:</span>
+            <button class="btn sm" data-sample="living">Akdeniz salonu</button>
+            <button class="btn sm" data-sample="kitchen">Antrasit &amp; adaçayı mutfak</button>
+          </div>
+          <div class="drop" id="dropZone">
+            <div class="canvas-wrap" id="canvasWrap">
+              <canvas id="photoCanvas"></canvas>
+              <div class="scan" id="scanLine" hidden></div>
+              <div id="pins"></div>
+              <div class="loupe" id="loupe" hidden><span id="loupeSw"></span><div><b id="loupeCode"></b><small id="loupeName"></small></div></div>
+            </div>
+            <div class="drop-foot">
+              <span>Görsele <b>tıklayın</b>: o noktanın RAL kodu ölçülür. Dosyayı buraya sürükleyip bırakabilirsiniz.</span>
+              <button class="link danger" id="clearPinsBtn" hidden>Noktaları temizle</button>
+            </div>
+          </div>
+          <div class="row wrap gap-lg">
+            <label class="inline grow">Baskın renk sayısı <b id="countLabel">5</b>
+              <input type="range" id="countSlider" min="3" max="8" value="5" /></label>
+            <label class="inline">Sistem
+              <select id="extractSystem">
+                <option value="all">Tüm RAL</option>
+                <option value="classic">Classic</option>
+                <option value="design">Design+</option>
+                <option value="effect">Effect</option>
+              </select></label>
+            <label class="inline"><input type="checkbox" id="dedupeToggle" checked /> Tekrarlayan kodları birleştir</label>
+          </div>
+          <div id="pinsCard" hidden>
+            <h3>Nokta ölçümleri</h3>
+            <div class="pin-list" id="pinList"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="section-head tight">
+            <div>
+              <h2>Baskın RAL paleti</h2>
+              <p class="note">CIE Lab K-Means++ kümeleme + CIEDE2000 eşleştirme</p>
+            </div>
+          </div>
+          <div class="prop-bar" id="propBar"></div>
+          <div class="extract-list" id="extractList"></div>
+          <div class="row wrap">
+            <button class="btn primary grow" id="applyRoomBtn">Bu paleti 3D mekana uygula</button>
+            <button class="btn" id="extractPngBtn">PNG</button>
+            <button class="btn" id="extractSaveBtn">Kaydet</button>
+          </div>
+          <p class="note box"><b>ΔE nasıl okunur?</b> &lt; 2 mükemmel • 2–3,5 çok yakın • 3,5–5 benzer • &gt; 5 ışık/gölge etkisiyle yalnızca başlangıç referansı. Kesin sipariş için fiziksel RAL kartelasıyla gün ışığında doğrulayın.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 3. KATALOG ============ -->
+    <section class="view" id="view-catalog" hidden>
+      <div class="panel">
+        <div class="row wrap">
+          <div class="search grow">
+            <input type="text" id="catSearch" placeholder="RAL kodu (7016, 110-1, 210 50 15), isim veya renk (#373F43 / rgb 55,63,67)…" />
+            <button class="link" id="clearSearchBtn" hidden>Temizle</button>
+          </div>
+          <label class="btn" title="Bir renge en yakın RAL kodlarını bul"><input type="color" id="catPicker" value="#373F43" /> Renk eşleştir</label>
+          <select id="catSort" aria-label="Sıralama">
+            <option value="code">RAL koduna göre</option>
+            <option value="light">Açıktan koyuya</option>
+            <option value="dark">Koyudan açığa</option>
+            <option value="hue">Renk tonuna göre</option>
+          </select>
+          <div class="seg" id="catViewSeg" role="group" aria-label="Görünüm">
+            <button data-catview="grid" aria-pressed="true">Kartela</button>
+            <button data-catview="space" aria-pressed="false">3D renk uzayı</button>
+          </div>
+        </div>
+        <div class="chips" id="systemFilters"></div>
+        <div class="chips" id="familyFilters"></div>
+        <div class="banner" id="nearestBanner" hidden>
+          <span class="sw" id="nearestSw"></span>
+          <div class="grow"><small>CIEDE2000 en yakın eşleşme modu</small><div>Hedef: <b id="nearestHex"></b> — sonuçlar ΔE sırasına göre.</div></div>
+          <button class="btn sm" id="exitNearestBtn">Normal kataloga dön</button>
+        </div>
+      </div>
+      <div class="count-line"><span id="catCount"></span><span>Ekran değerleri sRGB yaklaşımıdır; kesin boya için fiziksel RAL kartelası kullanın.</span></div>
+      <div class="swatch-grid" id="catGrid"></div>
+      <div class="row center" id="loadMoreRow" hidden>
+        <button class="btn primary" id="loadMoreBtn">Daha fazla göster</button>
+      </div>
+      <div class="panel space-card" id="spaceCard" hidden>
+        <div class="stage" id="labStage">
+          <div class="stage-fallback" id="labFallback" hidden>Bu tarayıcıda WebGL kullanılamıyor.</div>
+          <div class="stage-tip" id="labTip" hidden></div>
+        </div>
+        <div class="stage-bar bottom"><span class="hint">Her nokta bir RAL rengi. Dikey eksen L* (açıklık), yatay düzlem a*/b* (ton ve doygunluk). Sürükleyip döndürün, bir noktaya tıklayın.</span></div>
+      </div>
+    </section>
+
+    <!-- ============ 4. KAYITLILAR ============ -->
+    <section class="view" id="view-saved" hidden>
+      <div class="panel section-head">
+        <div><h2>Kayıtlı paletlerim</h2><p class="note">Paletler yalnızca bu tarayıcıda saklanır.</p></div>
+        <button class="btn" id="exportJsonBtn">Tümünü JSON indir</button>
+      </div>
+      <div class="saved-grid" id="savedGrid"></div>
+      <div class="panel empty" id="savedEmpty" hidden>
+        <h3>Henüz kayıtlı palet yok</h3>
+        <p class="note">Stüdyoda oluşturduğunuz ya da fotoğraftan çıkardığınız paletleri buraya kaydedebilirsiniz.</p>
+        <div class="row center"><button class="btn primary" data-goto="studio">Stüdyoya git</button><button class="btn" data-goto="photo">Fotoğraf analiz et</button></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Renk detayı -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mCode">
+      <div class="modal-head" id="mHead">
+        <div class="row"><span class="pill" id="mSys"></span><span class="pill" id="mFinish" hidden></span><span class="grow"></span>
+          <button class="btn icon glass" id="mClose" aria-label="Kapat">✕</button></div>
+        <div><div class="m-code" id="mCode"></div><div id="mNames"></div></div>
+      </div>
+      <div class="modal-body">
+        <div class="val-grid">
+          <button data-mcopy="hex"><small>HEX</small><b id="mHex"></b></button>
+          <button data-mcopy="rgb"><small>RGB</small><b id="mRgb"></b></button>
+          <button data-mcopy="cmyk"><small>CMYK (yaklaşık)</small><b id="mCmyk"></b></button>
+          <button data-mcopy="lab"><small>CIE Lab (D65)</small><b id="mLab"></b></button>
+        </div>
+        <div class="contrast">
+          <div><span class="aa" id="mAaW" style="color:#fff">Aa</span><div><b>Beyaz metin</b><small id="mCw"></small></div></div>
+          <div><span class="aa" id="mAaB" style="color:#16161a">Aa</span><div><b>Siyah metin</b><small id="mCb"></small></div></div>
+        </div>
+        <div><h3>En yakın RAL komşuları</h3><div class="neighbors" id="mNeighbors"></div></div>
+        <div class="row">
+          <button class="btn primary grow" id="mToRobot">Bu renkle palet oluştur</button>
+          <button class="btn" id="mCopy">Kodu kopyala</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <canvas id="exportCanvas" hidden></canvas>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/ral-data.js"></script>
+  <script src="js/color.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
