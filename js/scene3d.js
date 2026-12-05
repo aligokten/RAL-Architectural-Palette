@@ -320,14 +320,14 @@
       if (this.pulse.t > 0) this.pulse.t = Math.max(0, this.pulse.t - 0.04);
       this.bulb.material.color.setScalar(0.35 + Math.min(1, this.lamp.intensity) * 0.65);
     }
-    /* Sahneyi düz zeminli bir 2D tuvale kopyalar; büyük görsellerde data: URL indirme sınırına takılmamak için Blob üretilir */
-    snapshot(done) {
+    /* Sahneyi düz zeminli bir 2D tuvale kopyalar; çağıran bunu Blob'a çevirip kaydeder */
+    snapshot() {
       this.renderer.render(this.scene, this.camera);
       const src = this.renderer.domElement, cv = document.createElement("canvas");
       cv.width = src.width; cv.height = src.height;
       const g = cv.getContext("2d");
       g.fillStyle = "#F4F3EF"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(src, 0, 0);
-      cv.toBlob(done, "image/png");
+      return cv;
     }
   }
 

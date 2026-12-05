@@ -57,7 +57,25 @@
   function download(href, name) {
     const a = document.createElement("a"); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
-  function downloadBlob(blob, name) { const u = URL.createObjectURL(blob); download(u, name); setTimeout(() => URL.revokeObjectURL(u), 1500); }
+  /* Tuvali eşzamanlı olarak Blob'a çevirir: iOS Safari, kullanıcı dokunuşundan kopan (asenkron) kaydetme isteklerini yok sayar */
+  function canvasBlob(cv) {
+    const bin = atob(cv.toDataURL("image/png").split(",")[1]), buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    return new Blob([buf], { type: "image/png" });
+  }
+  const TOUCH = window.matchMedia("(pointer: coarse)").matches;
+  /* Dosyayı kaydeder. Telefonda paylaşım sayfasını açar (Fotoğraflar'a / Dosyalar'a kaydet); olmazsa normal indirmeye düşer. */
+  function saveFile(blob, name, msg) {
+    const viaLink = () => {
+      const u = URL.createObjectURL(blob); download(u, name); toast(msg);
+      setTimeout(() => URL.revokeObjectURL(u), 120000);   // iOS indirmeyi onaydan sonra başlatır; adresi erken silme
+    };
+    let file = null;
+    try { file = new File([blob], name, { type: blob.type }); } catch (e) { /* eski tarayıcı */ }
+    if (TOUCH && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).then(() => toast(msg), (err) => { if (!err || err.name !== "AbortError") viaLink(); });
+    } else viaLink();
+  }
   function deClass(de) { return de < 2 ? ["a", "Mükemmel"] : de < 3.5 ? ["b", "Çok yakın"] : de < 5 ? ["c", "Benzer"] : ["d", "Referans"]; }
   function deBadge(de) { const d = deClass(de); return `<span class="de ${d[0]}">ΔE ${de.toFixed(1)} · ${d[1]}</span>`; }
   function setPressed(container, attr, value) {
@@ -287,7 +305,7 @@
     });
     ctx.fillStyle = "#9A9AA2"; ctx.font = font(400, 12);
     ctx.fillText("Ekran değerleri sRGB yaklaşımıdır. Kesin boya ve üretim için resmi RAL fiziksel kartelası ile doğrulayınız.", 44, H - 26);
-    cv.toBlob((b) => { if (b) { downloadBlob(b, "ral-kartela-" + Date.now() + ".png"); toast("PNG kartela indirildi"); } }, "image/png");
+    saveFile(canvasBlob(cv), "ral-kartela-" + Date.now() + ".png", "PNG kartela kaydedildi");
   }
 
   /* ---------------- Fotoğraftan RAL ---------------- */
@@ -576,7 +594,7 @@
     $("cycleRoomBtn").addEventListener("click", () => { state.roomOffset = (state.roomOffset + 1) % 5; renderStudio(false); });
     $("lightSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-light]"); if (!b) return; setPressed($("lightSeg"), "data-light", b.dataset.light); room && room.setLight(b.dataset.light); });
     $("viewSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-view]"); if (!b) return; setPressed($("viewSeg"), "data-view", b.dataset.view); room && room.setView(b.dataset.view); });
-    $("roomShotBtn").addEventListener("click", () => { if (!room) { toast("3D görünüm kullanılamıyor"); return; } room.snapshot((blob) => { if (!blob) { toast("Görüntü oluşturulamadı"); return; } downloadBlob(blob, "ral-3d-mekan-" + Date.now() + ".png"); toast("3D görüntü indirildi"); }); });
+    $("roomShotBtn").addEventListener("click", () => { if (!room) { toast("3D görünüm kullanılamıyor"); return; } saveFile(canvasBlob(room.snapshot()), "ral-3d-mekan-" + Date.now() + ".png", "3D görüntü kaydedildi"); });
     const paletteTitle = () => { const b = R.BY_CODE[state.base], m = MODES.find((x) => x[0] === state.mode); return [`${b.fullCode} ${b.tr}`, m ? m[1] : "Fotoğraftan palet"]; };
     $("copyTextBtn").addEventListener("click", () => copy(state.palette.map((s) => `${s.role}: ${s.color.fullCode} ${s.color.tr} (${s.color.hex})`).join("\n"), "Palet metni kopyalandı"));
     $("copyCssBtn").addEventListener("click", () => copy(":root {\n" + state.palette.map((s, i) => `  --ral-${i + 1}: ${s.color.hex}; /* ${s.color.fullCode} ${s.color.tr} */`).join("\n") + "\n}", "CSS değişkenleri kopyalandı"));
@@ -649,7 +667,7 @@
 
     $("exportJsonBtn").addEventListener("click", () => {
       if (!state.saved.length) { toast("İndirilecek kayıtlı palet yok"); return; }
-      downloadBlob(new Blob([JSON.stringify(state.saved, null, 2)], { type: "application/json" }), "ral-kayitli-paletler.json"); toast("JSON indirildi");
+      saveFile(new Blob([JSON.stringify(state.saved, null, 2)], { type: "application/json" }), "ral-kayitli-paletler.json", "JSON kaydedildi");
     });
 
     // Dinamik içerik için delege tıklamalar
